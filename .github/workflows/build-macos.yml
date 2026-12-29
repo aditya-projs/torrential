@@ -1,0 +1,42 @@
+name: Build Torrential macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: Build Torrential
+        run: |
+          nix develop -c cargo install \
+            --locked \
+            --path crates/torrential \
+            --root "$PWD/dist"
+
+      - name: Verify architecture
+        run: file dist/bin/torrential
+
+      - name: Package binary
+        run: |
+          tar -czf torrential-aarch64-apple-darwin.tar.gz \
+            -C dist/bin torrential
+
+      - name: Upload macOS binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: torrential-macos-arm64
+          path: torrential-aarch64-apple-darwin.tar.gz
